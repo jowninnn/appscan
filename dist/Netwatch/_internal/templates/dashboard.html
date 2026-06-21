@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analítico - Netwatch</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        const savedTheme = localStorage.getItem('appTheme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="scanline"></div>
+    <nav class="navbar navbar-dark glass-navbar mb-4 sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand cyber-title" href="{{ url_for('index') }}">
+                <i class="fas fa-radar text-info me-2 pulse-icon"></i> Netwatch
+            </a>
+            <div class="d-flex">
+                <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container main-container mt-4">
+        <h2 class="cyber-title mb-4"><i class="fas fa-chart-pie text-info me-2"></i> Analytics Dashboard</h2>
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body">
+                        <h5 class="card-title text-light fw-bold"><i class="fas fa-network-wired text-info me-2"></i> Status da Rede</h5>
+                        <div style="height: 300px; display: flex; justify-content: center; align-items: center;">
+                            {% if online_count == 0 and offline_count == 0 %}
+                                <p class="text-muted-light">Sem dados.</p>
+                            {% else %}
+                                <canvas id="statusChart"></canvas>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body">
+                        <h5 class="card-title text-light fw-bold"><i class="fas fa-layer-group text-info me-2"></i> Dispositivos por Grupo</h5>
+                        <div style="height: 300px; display: flex; justify-content: center; align-items: center;">
+                            {% if groups | length == 0 %}
+                                <p class="text-muted-light">Sem dados.</p>
+                            {% else %}
+                                <canvas id="groupChart"></canvas>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title text-light fw-bold"><i class="fas fa-tachometer-alt text-info me-2"></i> Teste de Velocidade</h5>
+                        <div class="flex-grow-1 d-flex flex-column justify-content-center align-items-center text-center">
+                            <button id="runSpeedtest" class="btn btn-glass-primary mb-4" onclick="startSpeedtest()">
+                                <i class="fas fa-play me-2"></i> Iniciar Teste
+                            </button>
+                            
+                            <div id="speedtestLoading" style="display: none;">
+                                <div class="spinner-border text-info glass-spinner mb-2" role="status"></div>
+                                <p class="text-desc small">Testando conexão... (pode levar 20s)</p>
+                            </div>
+                            
+                            <div id="speedtestResults" style="display: none; width: 100%;">
+                                <div class="row text-light">
+                                    <div class="col-4">
+                                        <i class="fas fa-download text-success fs-4 mb-2"></i>
+                                        <h4 id="stDownload" class="mb-0 fw-bold">--</h4>
+                                        <small class="text-muted-light">Mbps</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <i class="fas fa-upload text-primary fs-4 mb-2"></i>
+                                        <h4 id="stUpload" class="mb-0 fw-bold">--</h4>
+                                        <small class="text-muted-light">Mbps</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <i class="fas fa-satellite-dish text-warning fs-4 mb-2"></i>
+                                        <h4 id="stPing" class="mb-0 fw-bold">--</h4>
+                                        <small class="text-muted-light">ms</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuração de cores globais do Chart.js
+        Chart.defaults.color = 'rgba(255, 255, 255, 0.7)';
+        Chart.defaults.font.family = "'Share Tech Mono', monospace";
+
+        {% if online_count > 0 or offline_count > 0 %}
+        const ctxStatus = document.getElementById('statusChart').getContext('2d');
+        new Chart(ctxStatus, {
+            type: 'doughnut',
+            data: {
+                labels: ['Online', 'Offline'],
+                datasets: [{
+                    data: [{{ online_count }}, {{ offline_count }}],
+                    backgroundColor: [
+                        'rgba(0, 255, 136, 0.6)', // neon green
+                        'rgba(255, 51, 102, 0.6)' // neon red
+                    ],
+                    borderColor: [
+                        'rgba(0, 255, 136, 1)',
+                        'rgba(255, 51, 102, 1)'
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+        {% endif %}
+
+        {% if groups | length > 0 %}
+        const ctxGroup = document.getElementById('groupChart').getContext('2d');
+        new Chart(ctxGroup, {
+            type: 'bar',
+            data: {
+                labels: {{ groups | tojson }},
+                datasets: [{
+                    label: 'Quantidade',
+                    data: {{ group_counts | tojson }},
+                    backgroundColor: 'rgba(0, 243, 255, 0.6)', // cyan
+                    borderColor: 'rgba(0, 243, 255, 1)',
+                    borderWidth: 2,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+        {% endif %}
+
+        function startSpeedtest() {
+            const btn = document.getElementById('runSpeedtest');
+            const loading = document.getElementById('speedtestLoading');
+            const results = document.getElementById('speedtestResults');
+            
+            btn.style.display = 'none';
+            results.style.display = 'none';
+            loading.style.display = 'block';
+            
+            fetch('/api/speedtest')
+                .then(response => response.json())
+                .then(data => {
+                    loading.style.display = 'none';
+                    if (data.status === 'success') {
+                        document.getElementById('stDownload').innerText = data.download;
+                        document.getElementById('stUpload').innerText = data.upload;
+                        document.getElementById('stPing').innerText = data.ping;
+                        results.style.display = 'block';
+                        btn.style.display = 'inline-block';
+                        btn.innerHTML = '<i class="fas fa-redo me-2"></i> Refazer Teste';
+                    } else {
+                        alert('Erro ao testar velocidade: ' + data.message);
+                        btn.style.display = 'inline-block';
+                    }
+                })
+                .catch(error => {
+                    loading.style.display = 'none';
+                    alert('Erro na requisição.');
+                    btn.style.display = 'inline-block';
+                });
+        }
+    </script>
+</body>
+</html>

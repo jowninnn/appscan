@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurações - Netwatch</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <script>
+        const savedTheme = localStorage.getItem('appTheme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    <div class="scanline"></div>
+    <div class="container mt-5 position-relative z-1">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="display-5 fw-bold gradient-text"><i class="fas fa-cog me-2"></i> Configurações</h1>
+            <a href="{{ url_for('index') }}" class="btn btn-glass-primary"><i class="fas fa-arrow-left me-2"></i> Voltar</a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} glass-card text-light border-0 alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="row">
+            <!-- Coluna de Preferências do Sistema -->
+            <div class="col-md-6 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body p-4">
+                        <h4 class="text-light fw-semibold mb-4"><i class="fas fa-server me-2"></i> Sistema Central</h4>
+                        <form action="{{ url_for('settings') }}" method="POST">
+                            <div class="mb-4">
+                                <label for="interval" class="form-label text-desc">Tempo de Atualização Automática (Segundos)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text glass-input border-0 text-light"><i class="fas fa-stopwatch"></i></span>
+                                    <input type="number" class="form-control glass-input text-light" id="interval" name="interval" value="{{ config.scan_interval if config else 60 }}" min="15" max="3600" {% if session.role != 'admin' %}disabled{% endif %} required>
+                                </div>
+                                <div class="form-text text-muted-light mt-2"><small>Recomendado: 60s. Valores abaixo de 15s podem causar alarmes de rede (ARP flooding).</small></div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="webhook_url" class="form-label text-desc">URL do Webhook (Discord/Telegram)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text glass-input border-0 text-light"><i class="fas fa-link"></i></span>
+                                    <input type="url" class="form-control glass-input text-light" id="webhook_url" name="webhook_url" value="{{ config.webhook_url if config and config.webhook_url else '' }}" placeholder="https://..." {% if session.role != 'admin' %}disabled{% endif %}>
+                                </div>
+                                <div class="form-text text-muted-light mt-2"><small>Receba alertas em tempo real quando um novo dispositivo se conectar.</small></div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="app_port" class="form-label text-desc">Porta de Acesso da Aplicação</label>
+                                <div class="input-group">
+                                    <span class="input-group-text glass-input border-0 text-light"><i class="fas fa-network-wired"></i></span>
+                                    <input type="number" class="form-control glass-input text-light" id="app_port" name="app_port" value="{{ config.app_port if config and config.app_port else 2305 }}" min="1024" max="65535" {% if session.role != 'admin' %}disabled{% endif %} required>
+                                </div>
+                                <div class="form-text text-muted-light mt-2"><small>A porta para acessar o Netwatch. Padrão: 2305 (Requer reinício da aplicação).</small></div>
+                            </div>
+                            
+                            {% if session.role == 'admin' %}
+                            <button type="submit" class="btn btn-glass-primary w-100"><i class="fas fa-save me-2"></i> Salvar Configurações</button>
+                            {% else %}
+                            <p class="text-warning"><i class="fas fa-lock"></i> Apenas administradores podem mudar as configurações do sistema.</p>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coluna de Preferências de Tema (Navegador) -->
+            <div class="col-md-6 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body p-4">
+                        <h4 class="text-light fw-semibold mb-4"><i class="fas fa-paint-roller me-2"></i> Personalização</h4>
+                        
+                        <div class="d-flex align-items-center justify-content-between p-3 rounded mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);">
+                            <div>
+                                <h6 class="text-light mb-1 fw-bold">Modo Claro (Light Theme)</h6>
+                                <p class="text-desc mb-0 small">Altera entre visual claro e escuro</p>
+                            </div>
+                            <div class="form-check form-switch fs-4">
+                                <input class="form-check-input" type="checkbox" role="switch" id="themeSwitch">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const themeSwitch = document.getElementById('themeSwitch');
+        
+        // Configura estado inicial do switch
+        if (savedTheme === 'light') {
+            themeSwitch.checked = true;
+        }
+        
+        themeSwitch.addEventListener('change', function() {
+            const newTheme = this.checked ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('appTheme', newTheme);
+        });
+    </script>
+</body>
+</html>

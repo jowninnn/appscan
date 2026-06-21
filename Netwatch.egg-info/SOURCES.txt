@@ -1,0 +1,6 @@
+README.md
+setup.py
+Netwatch.egg-info/PKG-INFO
+Netwatch.egg-info/SOURCES.txt
+Netwatch.egg-info/dependency_links.txt
+Netwatch.egg-info/top_level.txt

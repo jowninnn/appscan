@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurações - Netwatch</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <script>
+        const savedTheme = localStorage.getItem('appTheme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    <div class="scanline"></div>
+    <nav class="navbar navbar-dark glass-navbar mb-4 sticky-top">
+        <div class="container-fluid">
+            <div class="d-flex">
+                <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
+            </div>
+            <a class="navbar-brand cyber-title d-flex align-items-center ms-auto" href="{{ url_for('index') }}">
+                <svg width="35" height="35" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="me-2" style="filter: drop-shadow(0 0 5px rgba(0, 242, 254, 0.6));">
+                    <defs>
+                        <linearGradient id="cyberGradientNavbar" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#00f2fe" />
+                        <stop offset="100%" stop-color="#4facfe" />
+                        </linearGradient>
+                    </defs>
+                    <g fill="none" stroke="url(#cyberGradientNavbar)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="50" cy="50" r="16" />
+                        <ellipse cx="50" cy="50" rx="6" ry="16" />
+                        <line x1="34" y1="50" x2="66" y2="50" />
+                        <circle cx="28" cy="28" r="6" />
+                        <circle cx="28" cy="28" r="2" />
+                        <line x1="38" y1="28" x2="52" y2="28" />
+                        <rect x="56" y="16" width="30" height="20" rx="3" />
+                        <line x1="71" y1="36" x2="71" y2="42" />
+                        <line x1="63" y1="42" x2="79" y2="42" />
+                        <line x1="71" y1="47" x2="71" y2="62" />
+                        <circle cx="71" cy="72" r="6" />
+                        <circle cx="71" cy="72" r="2" />
+                        <line x1="61" y1="72" x2="48" y2="72" />
+                        <rect x="14" y="60" width="30" height="20" rx="3" />
+                        <line x1="29" y1="80" x2="29" y2="86" />
+                        <line x1="21" y1="86" x2="37" y2="86" />
+                        <line x1="28" y1="56" x2="28" y2="38" />
+                    </g>
+                </svg>
+                <span class="gradient-text fw-bold" style="font-family: 'Orbitron', sans-serif;">Netwatch</span>
+            </a>
+        </div>
+    </nav>
+    <div class="container mt-4 position-relative z-1">
+        <div class="mb-4">
+            <h1 class="display-5 fw-bold gradient-text"><i class="fas fa-cog me-2"></i> Configurações</h1>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} glass-card text-light border-0 alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="row">
+            <!-- Coluna de Preferências do Sistema -->
+            <div class="col-md-6 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body p-4">
+                        <h4 class="text-light fw-semibold mb-4"><i class="fas fa-server me-2"></i> Sistema Central</h4>
+                        <form action="{{ url_for('settings') }}" method="POST">
+                            <div class="mb-4">
+                                <label for="interval" class="form-label text-desc">Tempo de Atualização Automática (Segundos)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text glass-input border-0 text-light"><i class="fas fa-stopwatch"></i></span>
+                                    <input type="number" class="form-control glass-input text-light" id="interval" name="interval" value="{{ config.scan_interval if config else 60 }}" min="15" max="3600" {% if session.role != 'admin' %}disabled{% endif %} required>
+                                </div>
+                                <div class="form-text text-muted-light mt-2"><small>Recomendado: 60s. Valores abaixo de 15s podem causar alarmes de rede (ARP flooding).</small></div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="webhook_url" class="form-label text-desc">URL do Webhook (Discord/Telegram)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text glass-input border-0 text-light"><i class="fas fa-link"></i></span>
+                                    <input type="url" class="form-control glass-input text-light" id="webhook_url" name="webhook_url" value="{{ config.webhook_url if config and config.webhook_url else '' }}" placeholder="https://..." {% if session.role != 'admin' %}disabled{% endif %}>
+                                </div>
+                                <div class="form-text text-muted-light mt-2"><small>Receba alertas em tempo real quando um novo dispositivo se conectar.</small></div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="webhook_message" class="form-label text-desc">Aviso de Novo Dispositivo</label>
+                                <textarea class="form-control glass-input text-light" id="webhook_message" name="webhook_message" rows="3" placeholder="🚨 **Novo Dispositivo Encontrado!**&#10;**Nome:** {hostname}&#10;**IP:** {ip}&#10;**MAC:** {mac}&#10;**Fabricante:** {vendor}" {% if session.role != 'admin' %}disabled{% endif %}>{{ config.webhook_message if config and config.webhook_message else '' }}</textarea>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="webhook_message_online" class="form-label text-desc">Aviso de Dispositivo Online (Reconectado)</label>
+                                <textarea class="form-control glass-input text-light" id="webhook_message_online" name="webhook_message_online" rows="3" placeholder="✅ **Dispositivo Online!**&#10;**Nome:** {hostname}&#10;**IP:** {ip}&#10;**MAC:** {mac}" {% if session.role != 'admin' %}disabled{% endif %}>{{ config.webhook_message_online if config and config.webhook_message_online else '' }}</textarea>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="webhook_message_offline" class="form-label text-desc">Aviso de Dispositivo Offline (Caiu)</label>
+                                <textarea class="form-control glass-input text-light" id="webhook_message_offline" name="webhook_message_offline" rows="3" placeholder="❌ **Dispositivo Caiu!**&#10;**Nome:** {hostname}&#10;**IP:** {ip}&#10;**MAC:** {mac}" {% if session.role != 'admin' %}disabled{% endif %}>{{ config.webhook_message_offline if config and config.webhook_message_offline else '' }}</textarea>
+                                <div class="form-text text-muted-light mt-2"><small>Use as tags <code>{hostname}</code>, <code>{ip}</code>, <code>{mac}</code>, e <code>{vendor}</code> para inserir os dados do dispositivo nas mensagens.</small></div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="app_port" class="form-label text-desc">Porta de Acesso da Aplicação</label>
+                                <div class="input-group">
+                                    <span class="input-group-text glass-input border-0 text-light"><i class="fas fa-network-wired"></i></span>
+                                    <input type="number" class="form-control glass-input text-light" id="app_port" name="app_port" value="{{ config.app_port if config and config.app_port else 2305 }}" min="1024" max="65535" {% if session.role != 'admin' %}disabled{% endif %} required>
+                                </div>
+                                <div class="form-text text-muted-light mt-2"><small>A porta para acessar o Netwatch. Padrão: 2305 (Requer reinício da aplicação).</small></div>
+                            </div>
+                            
+                            {% if session.role == 'admin' %}
+                            <button type="submit" class="btn btn-glass-primary w-100"><i class="fas fa-save me-2"></i> Salvar Configurações</button>
+                            {% else %}
+                            <p class="text-warning"><i class="fas fa-lock"></i> Apenas administradores podem mudar as configurações do sistema.</p>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coluna de Preferências de Tema (Navegador) -->
+            <div class="col-md-6 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body p-4">
+                        <h4 class="text-light fw-semibold mb-4"><i class="fas fa-paint-roller me-2"></i> Personalização</h4>
+                        
+                        <div class="d-flex align-items-center justify-content-between p-3 rounded mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);">
+                            <div>
+                                <h6 class="text-light mb-1 fw-bold">Modo Claro (Light Theme)</h6>
+                                <p class="text-desc mb-0 small">Altera entre visual claro e escuro</p>
+                            </div>
+                            <div class="form-check form-switch fs-4">
+                                <input class="form-check-input" type="checkbox" role="switch" id="themeSwitch">
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between p-3 rounded mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);">
+                            <div>
+                                <h6 class="text-light mb-1 fw-bold">Som de Notificação</h6>
+                                <p class="text-desc mb-0 small">Ativa ou desativa os alertas sonoros</p>
+                            </div>
+                            <div class="form-check form-switch fs-4">
+                                <input class="form-check-input" type="checkbox" role="switch" id="soundSwitch" checked>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded mb-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);">
+                            <label for="volumeSlider" class="form-label text-light fw-bold mb-1">Volume do Som</label>
+                            <p class="text-desc mb-2 small">Ajuste a intensidade do volume dos bipes</p>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-volume-down text-muted-light me-3"></i>
+                                <input type="range" class="form-range" id="volumeSlider" min="0" max="100" value="30">
+                                <i class="fas fa-volume-up text-muted-light ms-3"></i>
+                            </div>
+                            <div class="text-end mt-1">
+                                <small class="text-info fw-bold" id="volumeValue">30%</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const themeSwitch = document.getElementById('themeSwitch');
+        const soundSwitch = document.getElementById('soundSwitch');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeValue = document.getElementById('volumeValue');
+        
+        // Estado inicial do banco de dados
+        const dbTheme = '{{ current_user.theme if current_user else "dark" }}';
+        const savedSoundMuted = {{ 'true' if current_user and current_user.sound_muted else 'false' }};
+        const savedVolume = '{{ current_user.sound_volume if current_user else 30 }}';
+        
+        if (dbTheme === 'light') {
+            themeSwitch.checked = true;
+        }
+        
+        soundSwitch.checked = !savedSoundMuted;
+        volumeSlider.value = savedVolume;
+        volumeValue.textContent = savedVolume + '%';
+        
+        function updatePreference(key, value) {
+            let data = {};
+            data[key] = value;
+            fetch('/api/update_preferences', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+        }
+        
+        themeSwitch.addEventListener('change', function() {
+            const newTheme = this.checked ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('appTheme', newTheme); // Mantém cache rápido
+            updatePreference('theme', newTheme);
+        });
+        
+        soundSwitch.addEventListener('change', function() {
+            updatePreference('sound_muted', !this.checked);
+        });
+        
+        volumeSlider.addEventListener('input', function() {
+            volumeValue.textContent = this.value + '%';
+        });
+        
+        volumeSlider.addEventListener('change', function() {
+            updatePreference('sound_volume', this.value);
+            // Toca um bipe de teste
+            if (!soundSwitch.checked) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const audioCtx = new AudioContext();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(1046.50, audioCtx.currentTime + 0.1);
+                
+                const vol = parseInt(this.value) / 100.0;
+                gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.3);
+            } catch(e) {}
+        });
+    </script>
+</body>
+</html>

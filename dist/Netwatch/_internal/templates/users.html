@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Usuários</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script>
+        const savedTheme = localStorage.getItem('appTheme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+</head>
+<body>
+    <div class="scanline"></div>
+    <div class="container mt-5 position-relative z-1">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="display-5 fw-bold gradient-text">Gerenciar Usuários</h1>
+            <a href="{{ url_for('index') }}" class="btn btn-glass-primary"><i class="fas fa-arrow-left me-2"></i> Voltar</a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} shadow-sm text-white mb-4 alert-dismissible fade show" style="background: rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);">
+                        {{ message }}
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card glass-card p-4">
+                    <h4 class="text-light mb-3">Novo Usuário</h4>
+                    <form action="{{ url_for('create_user') }}" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label text-light">Usuário</label>
+                            <input type="text" name="username" class="form-control glass-input" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-light">Senha</label>
+                            <input type="password" name="password" class="form-control glass-input" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-light">Permissão</label>
+                            <select name="role" class="form-control glass-input text-light">
+                                <option value="normal" style="color:black;">Normal (Apenas Visualizar)</option>
+                                <option value="admin" style="color:black;">Administrador (Acesso Total)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-glass-primary w-100">Criar Usuário</button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="card glass-card p-4">
+                    <h4 class="text-light mb-3">Usuários Existentes</h4>
+                    <table class="table glass-table">
+                        <thead>
+                            <tr>
+                                <th class="text-light">Usuário</th>
+                                <th class="text-light">Permissão</th>
+                                <th class="text-light">Criptografia</th>
+                                <th class="text-light">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users %}
+                            <tr class="glass-row">
+                                <td class="text-light">{{ u.username }}</td>
+                                <td class="text-light">{{ u.role }}</td>
+                                <td class="text-light"><code class="glass-code">{{ u.recovery_code or 'N/A' }}</code></td>
+                                <td class="d-flex align-items-center">
+                                    {% if u.id != session.get('user_id') %}
+                                    <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST" onsubmit="return confirm('Excluir usuário?');" class="me-3">
+                                        <button type="submit" class="btn btn-sm btn-glass-icon btn-delete" title="Excluir"><i class="fas fa-trash-alt"></i></button>
+                                    </form>
+                                    {% endif %}
+                                    <form action="{{ url_for('change_password', user_id=u.id) }}" method="POST" class="d-flex align-items-center">
+                                        <input type="password" name="new_password" class="form-control glass-input form-control-sm me-2" placeholder="Nova Senha..." required style="width: 130px;">
+                                        <button type="submit" class="btn btn-sm btn-glass-icon btn-save" title="Alterar Senha"><i class="fas fa-key"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

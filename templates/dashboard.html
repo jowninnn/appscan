@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analítico - Netwatch</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap"
+        rel="stylesheet">
+    <script>
+        const savedTheme = localStorage.getItem('appTheme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="scanline"></div>
+    <nav class="navbar navbar-dark glass-navbar mb-4 sticky-top">
+        <div class="container-fluid">
+            <div class="d-flex">
+                <a href="{{ url_for('index') }}" class="btn btn-outline-light btn-sm"><i class="fas fa-arrow-left"></i> Voltar</a>
+            </div>
+            <a class="navbar-brand cyber-title d-flex align-items-center ms-auto" href="{{ url_for('index') }}">
+                <svg width="35" height="35" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="me-2" style="filter: drop-shadow(0 0 5px rgba(0, 242, 254, 0.6));">
+                    <defs>
+                        <linearGradient id="cyberGradientNavbar" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#00f2fe" />
+                        <stop offset="100%" stop-color="#4facfe" />
+                        </linearGradient>
+                    </defs>
+                    <g fill="none" stroke="url(#cyberGradientNavbar)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="50" cy="50" r="16" />
+                        <ellipse cx="50" cy="50" rx="6" ry="16" />
+                        <line x1="34" y1="50" x2="66" y2="50" />
+                        <circle cx="28" cy="28" r="6" />
+                        <circle cx="28" cy="28" r="2" />
+                        <line x1="38" y1="28" x2="52" y2="28" />
+                        <rect x="56" y="16" width="30" height="20" rx="3" />
+                        <line x1="71" y1="36" x2="71" y2="42" />
+                        <line x1="63" y1="42" x2="79" y2="42" />
+                        <line x1="71" y1="47" x2="71" y2="62" />
+                        <circle cx="71" cy="72" r="6" />
+                        <circle cx="71" cy="72" r="2" />
+                        <line x1="61" y1="72" x2="48" y2="72" />
+                        <rect x="14" y="60" width="30" height="20" rx="3" />
+                        <line x1="29" y1="80" x2="29" y2="86" />
+                        <line x1="21" y1="86" x2="37" y2="86" />
+                        <line x1="28" y1="56" x2="28" y2="38" />
+                    </g>
+                </svg>
+                <span class="gradient-text fw-bold" style="font-family: 'Orbitron', sans-serif;">Netwatch</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="container main-container mt-4">
+        <h2 class="cyber-title mb-4"><i class="fas fa-chart-pie text-info me-2"></i>Dashboard</h2>
+
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body">
+                        <h5 class="card-title text-light fw-bold"><i class="fas fa-network-wired text-info me-2"></i>
+                            Status da Rede</h5>
+                        <div style="height: 300px; display: flex; justify-content: center; align-items: center;">
+                            {% if online_count == 0 and offline_count == 0 %}
+                            <p class="text-muted-light">Sem dados.</p>
+                            {% else %}
+                            <canvas id="statusChart"></canvas>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body">
+                        <h5 class="card-title text-light fw-bold"><i class="fas fa-layer-group text-info me-2"></i>
+                            Dispositivos por Grupo</h5>
+                        <div style="height: 300px; display: flex; justify-content: center; align-items: center;">
+                            {% if groups | length == 0 %}
+                            <p class="text-muted-light">Sem dados.</p>
+                            {% else %}
+                            <canvas id="groupChart"></canvas>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 mb-4">
+                <div class="card glass-card shadow-lg h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title text-light fw-bold"><i class="fas fa-tachometer-alt text-info me-2"></i>
+                            Teste de Velocidade</h5>
+                        <div
+                            class="flex-grow-1 d-flex flex-column justify-content-center align-items-center text-center">
+                            <button id="runSpeedtest" class="btn btn-glass-primary mb-4" onclick="startSpeedtest()">
+                                <i class="fas fa-play me-2"></i> Iniciar Teste
+                            </button>
+
+                            <div id="speedtestLoading" style="display: none; width: 100%;" class="mb-3">
+                                <div class="spinner-border text-info glass-spinner mb-2" role="status"></div>
+                                <p id="speedtestStatusMsg" class="text-info fw-bold mb-0">Iniciando...</p>
+                                <p class="text-desc small">Por favor, aguarde</p>
+                            </div>
+
+                            <div id="speedtestResults" style="display: none; width: 100%;">
+                                <div class="row text-light">
+                                    <div class="col-4">
+                                        <i id="iconDownload" class="fas fa-download text-success fs-4 mb-2 st-icon"></i>
+                                        <h4 id="stDownload" class="mb-0 fw-bold">--</h4>
+                                        <small class="text-muted-light">Mbps</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <i id="iconUpload" class="fas fa-upload text-primary fs-4 mb-2 st-icon"></i>
+                                        <h4 id="stUpload" class="mb-0 fw-bold">--</h4>
+                                        <small class="text-muted-light">Mbps</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <i id="iconPing"
+                                            class="fas fa-satellite-dish text-warning fs-4 mb-2 st-icon"></i>
+                                        <h4 id="stPing" class="mb-0 fw-bold">--</h4>
+                                        <small class="text-muted-light">ms</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12 mb-4">
+                <div class="card glass-card shadow-lg">
+                    <div class="card-body">
+                        <h5 class="card-title text-light fw-bold"><i class="fas fa-chart-line text-info me-2"></i>
+                            Histórico de Velocidade (Últimos Testes)</h5>
+                        <div style="height: 300px; display: flex; justify-content: center; align-items: center;"
+                            id="speedHistoryContainer">
+                            <canvas id="speedHistoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuração de cores globais do Chart.js
+        Chart.defaults.color = 'rgba(255, 255, 255, 0.7)';
+        Chart.defaults.font.family = "'Share Tech Mono', monospace";
+
+        {% if online_count > 0 or offline_count > 0 %}
+        const ctxStatus = document.getElementById('statusChart').getContext('2d');
+        new Chart(ctxStatus, {
+            type: 'doughnut',
+            data: {
+                labels: ['Online', 'Offline'],
+                datasets: [{
+                    data: [{{ online_count }}, {{ offline_count }}],
+            backgroundColor: [
+                'rgba(0, 255, 136, 0.6)', // neon green
+                'rgba(255, 51, 102, 0.6)' // neon red
+            ],
+            borderColor: [
+                'rgba(0, 255, 136, 1)',
+                'rgba(255, 51, 102, 1)'
+            ],
+            borderWidth: 2,
+            hoverOffset: 4
+        }]
+            },
+            options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+        });
+        {% endif %}
+
+        {% if groups | length > 0 %}
+        const ctxGroup = document.getElementById('groupChart').getContext('2d');
+        new Chart(ctxGroup, {
+            type: 'bar',
+            data: {
+                labels: {{ groups | tojson }},
+            datasets: [{
+                label: 'Quantidade',
+                data: {{ group_counts | tojson }},
+            backgroundColor: 'rgba(0, 243, 255, 0.6)', // cyan
+            borderColor: 'rgba(0, 243, 255, 1)',
+            borderWidth: 2,
+            borderRadius: 4
+                }]
+            },
+            options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 },
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+        });
+        {% endif %}
+
+        // Speedtest History Chart
+        let speedHistoryChart;
+        function loadSpeedtestHistory() {
+            fetch('/api/speedtest_history')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.length === 0) {
+                        document.getElementById('speedHistoryContainer').innerHTML = '<p class="text-muted-light">Sem histórico disponível. Execute um teste primeiro.</p>';
+                        return;
+                    }
+                    const labels = data.map(d => d.time + ' (' + d.date + ')');
+                    const downloads = data.map(d => d.download);
+                    const uploads = data.map(d => d.upload);
+                    const ctxHistory = document.getElementById('speedHistoryChart').getContext('2d');
+
+                    if (speedHistoryChart) speedHistoryChart.destroy();
+
+                    speedHistoryChart = new Chart(ctxHistory, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Download (Mbps)',
+                                    data: downloads,
+                                    borderColor: 'rgba(0, 255, 136, 1)',
+                                    backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                                    borderWidth: 2,
+                                    tension: 0.3,
+                                    fill: true
+                                },
+                                {
+                                    label: 'Upload (Mbps)',
+                                    data: uploads,
+                                    borderColor: 'rgba(0, 243, 255, 1)',
+                                    backgroundColor: 'rgba(0, 243, 255, 0.1)',
+                                    borderWidth: 2,
+                                    tension: 0.3,
+                                    fill: true
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false,
+                            },
+                            scales: {
+                                y: { beginAtZero: true, grid: { color: 'rgba(255, 255, 255, 0.1)' } },
+                                x: { grid: { color: 'rgba(255, 255, 255, 0.1)' } }
+                            }
+                        }
+                    });
+                });
+        }
+
+        // Carrega histórico inicial
+        loadSpeedtestHistory();
+
+        function startSpeedtest() {
+            const btn = document.getElementById('runSpeedtest');
+            const loading = document.getElementById('speedtestLoading');
+            const results = document.getElementById('speedtestResults');
+            const statusMsg = document.getElementById('speedtestStatusMsg');
+
+            btn.style.display = 'none';
+            results.style.display = 'block';
+            loading.style.display = 'block';
+
+            document.getElementById('stPing').innerText = '--';
+            document.getElementById('stDownload').innerText = '--';
+            document.getElementById('stUpload').innerText = '--';
+
+            if (statusMsg) statusMsg.innerText = 'Conectando ao servidor...';
+
+            document.querySelectorAll('.st-icon').forEach(el => el.classList.remove('fa-fade'));
+
+            const source = new EventSource('/api/speedtest_stream');
+
+            source.onmessage = function (event) {
+                const data = JSON.parse(event.data);
+
+                if (data.step === 'init') {
+                    if (statusMsg) statusMsg.innerText = data.message;
+                    document.getElementById('iconPing').classList.add('fa-fade');
+                }
+                else if (data.step === 'ping') {
+                    document.getElementById('stPing').innerText = data.ping;
+                    if (statusMsg) statusMsg.innerText = data.message;
+                    document.getElementById('iconPing').classList.remove('fa-fade');
+                    document.getElementById('iconDownload').classList.add('fa-fade');
+                }
+                else if (data.step === 'download') {
+                    document.getElementById('stDownload').innerText = data.download;
+                    if (statusMsg) statusMsg.innerText = data.message;
+                    document.getElementById('iconDownload').classList.remove('fa-fade');
+                    document.getElementById('iconUpload').classList.add('fa-fade');
+                }
+                else if (data.step === 'done') {
+                    document.getElementById('stDownload').innerText = data.download;
+                    document.getElementById('stUpload').innerText = data.upload;
+                    document.getElementById('stPing').innerText = data.ping;
+
+                    if (statusMsg) statusMsg.innerText = data.message;
+                    document.querySelectorAll('.st-icon').forEach(el => el.classList.remove('fa-fade'));
+
+                    setTimeout(() => {
+                        loading.style.display = 'none';
+                        btn.style.display = 'inline-block';
+                        btn.innerHTML = '<i class="fas fa-redo me-2"></i> Refazer Teste';
+                    }, 1000);
+
+                    source.close();
+                    loadSpeedtestHistory();
+                }
+                else if (data.step === 'error') {
+                    alert('Erro: ' + data.message);
+                    loading.style.display = 'none';
+                    btn.style.display = 'inline-block';
+                    document.querySelectorAll('.st-icon').forEach(el => el.classList.remove('fa-fade'));
+                    source.close();
+                }
+            };
+
+            source.onerror = function () {
+                source.close();
+                alert('Conexão perdida com o servidor de teste.');
+                loading.style.display = 'none';
+                btn.style.display = 'inline-block';
+                document.querySelectorAll('.st-icon').forEach(el => el.classList.remove('fa-fade'));
+            };
+        }
+    </script>
+</body>
+
+</html>
