@@ -221,16 +221,6 @@ def run_scan():
     """Executa o scan e atualiza o banco de dados."""
     found_devices = scan_network()
 
-    #Testes para verificar melhor opção
-    
-    # Marcamos todos como offline inicialmente? 
-    # Estratégia: Update nos que achamos, e verificar os que não achamos.
-    # Por simplicidade: Assumimos que o scan é completo.
-    # Mas ARP pode falhar. Vamos apenas atualizar 'last_seen' e 'is_online' dos encontrados.
-    # E para os não encontrados? Idealmente teríamos que marcar como offline se passou muito tempo.
-    
-    # Vamos marcar todos como 'talvez offline' antes? Não, melhor marcar os encontrados como online agora.
-    
     # Mapa de IPs encontrados para processamento rápido
     found_macs = {d['mac']: d for d in found_devices if d.get('mac')}
     found_ips = {d['ip']: d for d in found_devices}
@@ -280,7 +270,7 @@ def run_scan():
             system_log('Encontrado', f'Novo dispositivo em {device_data["ip"]}')
             send_webhook(device_data, config.webhook_url if config else None, config.webhook_message if config and hasattr(config, 'webhook_message') else None)
     
-    # Opcional: Marcar como offline dispositivos não vistos neste scan
+
     for dev in all_devices:
         is_found = False
         if dev.mac and dev.mac in found_macs:
@@ -847,7 +837,7 @@ if __name__ == '__main__':
         webbrowser.open(f'http://localhost:{port}')
         app.run(debug=False, host='0.0.0.0', port=port)
     else:
-        # Modo desenvolvimento
+
         if os.environ.get('WERKZEUG_RUN_MAIN') == 'true' or not app.debug:
             threading.Thread(target=background_scanner, daemon=True).start()
         # Host 0.0.0.0 permite acesso local e de outros PCs na rede
